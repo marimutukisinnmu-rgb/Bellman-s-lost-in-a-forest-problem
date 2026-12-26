@@ -68,6 +68,8 @@ def optimize_three_segment_path(
     population_size: int = 35,
     seed: int = 20261226,
     bisection_iterations: int = 30,
+    device: str = "cpu",
+    batch_size: int = 128,
 ) -> ThreeSegmentSearchResult:
     """Search a 3-segment path using continuous-pose evaluation.
 
@@ -92,6 +94,13 @@ def optimize_three_segment_path(
         raise ValueError("population_size must be an integer >= 5")
     if isinstance(bisection_iterations, bool) or not isinstance(bisection_iterations, int) or bisection_iterations < 10:
         raise ValueError("bisection_iterations must be an integer >= 10")
+    if device not in {"cpu", "cuda"}:
+        raise ValueError("device must be 'cpu' or 'cuda'")
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+        raise ValueError("batch_size must be a positive integer")
+
+    if device == "cuda":
+        from .gpu_evaluation import evaluate_parameter_batch
 
     vertices = scalene_triangle() if triangle is None else np.asarray(triangle, dtype=float)
     diameter = triangle_diameter(vertices)
@@ -126,7 +135,11 @@ def optimize_three_segment_path(
             )
             population[index] = np.clip(candidate, lower, upper)
 
+    candidate_evaluations = 0
+
     def objective(parameters: np.ndarray) -> float:
+        nonlocal candidate_evaluations
+        candidate_evaluations += 1
         path = three_segment_path(parameters)
         evaluation = evaluate_polyline_worst_case(
             path,
@@ -137,8 +150,24 @@ def optimize_three_segment_path(
             return 100.0 * diameter + evaluation.total_length
         return evaluation.worst_case_distance
 
+    def objective_vectorized(parameter_matrix: np.ndarray) -> np.ndarray:
+        nonlocal candidate_evaluations
+        matrix = np.asarray(parameter_matrix, dtype=float)
+        if matrix.ndim != 2 or matrix.shape[0] != dimension:
+            raise ValueError("vectorized optimizer input must have shape (5, candidate_count)")
+        candidates = np.ascontiguousarray(matrix.T)
+        candidate_evaluations += len(candidates)
+        return evaluate_parameter_batch(
+            candidates,
+            vertices,
+            device="cuda",
+            batch_size=batch_size,
+            bisection_iterations=bisection_iterations,
+        )
+
+    use_vectorized = device == "cuda"
     result = differential_evolution(
-        objective,
+        objective_vectorized if use_vectorized else objective,
         bounds=bounds,
         strategy="best1bin",
         maxiter=maxiter,
@@ -149,8 +178,9 @@ def optimize_three_segment_path(
         polish=False,
         init=population,
         seed=seed,
-        updating="immediate",
+        updating="deferred" if use_vectorized else "immediate",
         workers=1,
+        vectorized=use_vectorized,
     )
 
     best_parameters = np.asarray(result.x, dtype=float)
@@ -166,7 +196,7 @@ def optimize_three_segment_path(
         path=tuple(tuple(float(value) for value in point) for point in best_path),
         evaluation=final_evaluation,
         objective=float(result.fun),
-        evaluations=int(result.nfev),
+        evaluations=int(candidate_evaluations),
         generations=int(result.nit),
         success=bool(result.success),
         message=str(result.message),
