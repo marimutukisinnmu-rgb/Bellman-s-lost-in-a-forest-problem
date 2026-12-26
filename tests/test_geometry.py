@@ -1,4 +1,4 @@
-"""Geometry tests for equilateral helpers and scalene research triangles."""
+"""Tests for equilateral helpers and the sharp scalene research triangle."""
 import math
 
 import numpy as np
@@ -40,11 +40,15 @@ def test_invalid_equilateral_side_is_rejected(side):
         equilateral_triangle(side=side)
 
 
-def test_default_research_triangle_is_scalene():
+def test_default_research_triangle_is_sharp_and_scalene():
     triangle = scalene_triangle()
     lengths = triangle_side_lengths(triangle)
-    assert lengths == pytest.approx([1.0, math.sqrt(1.0625), math.sqrt(0.7625)])
+    angles = np.rad2deg(triangle_angles(triangle))
+    assert triangle[2] == pytest.approx([0.32, 2.5])
+    assert lengths == pytest.approx([1.0, math.sqrt(6.7124), math.sqrt(6.3524)])
     assert len({round(float(length), 10) for length in lengths}) == 3
+    assert angles[2] == pytest.approx(22.5105230206)
+    assert angles[2] < 25.0
 
 
 def test_custom_scalene_triangle_parameters_are_supported():
@@ -63,7 +67,7 @@ def test_invalid_or_isosceles_scalene_parameters_are_rejected(apex_x, apex_y):
 
 
 def test_triangle_diameter_is_longest_side():
-    assert triangle_diameter(scalene_triangle()) == pytest.approx(math.sqrt(1.0625))
+    assert triangle_diameter(scalene_triangle()) == pytest.approx(math.sqrt(6.7124))
 
 
 def test_triangle_angles_sum_to_pi():
@@ -71,7 +75,7 @@ def test_triangle_angles_sum_to_pi():
 
 
 def test_point_inside_triangle_is_detected():
-    assert point_in_triangle([0.5, 0.2], scalene_triangle())
+    assert point_in_triangle([0.5, 0.5], scalene_triangle())
 
 
 def test_boundary_inclusion_is_configurable():
