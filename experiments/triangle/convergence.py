@@ -1,7 +1,7 @@
-"""Resolution-convergence study near the observed 239-degree worst case.
+"""Full-heading resolution-convergence study for a sharp scalene triangle.
 
-The same fine theta grid is used for each nested barycentric position grid.
-This reveals whether a coarse spatial grid is underestimating the sampled
+The same full-circle theta grid is used for each nested barycentric position
+grid. This reveals whether a coarse spatial grid underestimates the sampled
 straight-ray worst distance. It remains a finite numerical experiment.
 """
 from __future__ import annotations
@@ -126,7 +126,7 @@ def write_svg(records: list[dict[str, float]], output_path: Path) -> None:
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
-        '<text x="450" y="30" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="bold">Position-grid convergence near theta = 240 degrees</text>',
+        '<text x="450" y="30" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="bold">Sharp scalene triangle: full-heading position-grid convergence</text>',
     ]
 
     for tick in range(6):
