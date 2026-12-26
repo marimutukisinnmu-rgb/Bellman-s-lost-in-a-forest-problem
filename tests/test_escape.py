@@ -1,4 +1,4 @@
-"""First-exit distance tests on a scalene triangle."""
+"""First-exit distance tests on the sharp scalene triangle."""
 import math
 
 import numpy as np
@@ -24,7 +24,7 @@ def test_straight_path_exits_through_base_at_known_distance():
 
 def test_path_that_stays_inside_has_no_exit_within_its_length():
     path = [(0.0, 0.0), (0.01, 0.0)]
-    assert first_exit_distance(path, (0.5, 0.2), 0.0, TRIANGLE) is None
+    assert first_exit_distance(path, (0.5, 0.5), 0.0, TRIANGLE) is None
 
 
 def test_invalid_start_outside_triangle_is_rejected():
@@ -39,6 +39,6 @@ def test_path_can_exit_at_a_vertex():
     direction = target - centroid
     theta = math.atan2(float(direction[1]), float(direction[0]))
     expected_distance = float(np.linalg.norm(direction))
-    path = [(0.0, 0.0), (2.0, 0.0)]
+    path = [(0.0, 0.0), (3.0, 0.0)]
     distance = first_exit_distance(path, centroid, theta, TRIANGLE)
     assert distance == pytest.approx(expected_distance)
