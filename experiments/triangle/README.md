@@ -94,7 +94,7 @@ first-exit distance.
 The search uses SciPy's differential evolution and may take longer than the
 vectorized straight-line scan. Control it with:
 
-    python -m experiments.triangle.optimize_path --maxiter 15 --population 8
+    python -m experiments.triangle.optimize_path --maxiter 15 --population 20
 
 Outputs:
 
