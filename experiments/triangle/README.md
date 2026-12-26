@@ -42,3 +42,24 @@ the result into a proof.
 
 The reported distance is the first boundary contact along the ray, not the
 length of an artificially extended path.
+
+
+## Second experiment: grid convergence near the observed worst case
+
+Run:
+
+    python -m experiments.triangle.convergence
+
+The default experiment scans theta from 235 to 245 degrees in 0.05-degree
+increments. It repeats the scan with barycentric position-grid resolutions
+20, 40, 80, and 160.
+
+Outputs:
+
+- results/theta_convergence.csv
+- results/theta_convergence.svg
+
+The position grids are nested for these resolutions, so with the same angle
+grid the sampled maximum should not decrease as resolution increases. Values
+that approach 1 are consistent with straight rays passing close to a full
+triangle side. This numerical observation is not itself a proof.
