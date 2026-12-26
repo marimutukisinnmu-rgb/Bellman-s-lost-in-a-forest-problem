@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from src.geometry import scalene_triangle, triangle_diameter
+from src.escape import first_exit_distance
 from src.polyline import (
     evaluate_polyline_worst_case,
     has_translated_containment,
@@ -75,3 +76,32 @@ def test_candidate_three_segment_path_beats_straight_baseline():
 def test_invalid_paths_are_rejected(path):
     with pytest.raises(ValueError):
         polyline_length(path)
+
+
+
+def test_continuous_pose_witness_matches_scalar_first_exit_simulator():
+    path = [
+        [0.0, 0.0],
+        [1.00000008, 0.0],
+        [0.22582248, 1.35696530],
+        [-1.98966377, 0.47819383],
+    ]
+    result = evaluate_polyline_worst_case(path, TRIANGLE, bisection_iterations=42)
+    assert result.witness_start is not None
+    assert result.witness_theta is not None
+    scalar_distance = first_exit_distance(
+        path,
+        result.witness_start,
+        result.witness_theta,
+        TRIANGLE,
+    )
+    assert scalar_distance == pytest.approx(result.worst_case_distance, abs=2e-5)
+
+
+def test_clockwise_triangle_vertex_order_is_supported():
+    clockwise = TRIANGLE[[0, 2, 1]]
+    diameter = triangle_diameter(clockwise)
+    path = [(0.0, 0.0), (diameter + 0.05, 0.0)]
+    result = evaluate_polyline_worst_case(path, clockwise, bisection_iterations=40)
+    assert result.guaranteed
+    assert result.worst_case_distance == pytest.approx(diameter, abs=2e-8)
