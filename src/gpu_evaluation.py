@@ -1,9 +1,8 @@
-"""Batched PyTorch evaluator for three-segment paths.
+"""Batched PyTorch evaluator for arbitrary polyline segment counts.
 
-SciPy keeps the differential-evolution population in host RAM. Candidate
-parameters are copied to the selected device in bounded batches; the
-continuous-pose feasibility calculation is evaluated in parallel across each
-batch. PyTorch is optional: the ordinary CPU evaluator does not need it.
+The differential-evolution population remains in SciPy/NumPy host RAM.
+Only bounded candidate batches are copied to the selected device. PyTorch is
+optional; the ordinary scalar CPU evaluator does not need it.
 """
 from __future__ import annotations
 
@@ -32,8 +31,7 @@ def _torch_module():
         import torch
     except ImportError as exc:
         raise RuntimeError(
-            "PyTorch is required for CUDA evaluation; install a CUDA-enabled "
-            "PyTorch build that supports your GPU."
+            "PyTorch is required for tensor evaluation; install PyTorch first."
         ) from exc
     return torch
 
@@ -49,17 +47,17 @@ def _evaluate_tensor_batch(
     bisection_iterations: int,
     torch,
 ):
-    """Evaluate one device-resident batch using float64 tensors."""
+    """Evaluate one batch; parameters have 2*n_segments-1 columns."""
     device = parameters.device
     dtype = torch.float64
-    batch_count = parameters.shape[0]
+    batch_count, parameter_count = parameters.shape
+    segment_count = (parameter_count + 1) // 2
 
-    lengths = parameters[:, :3]
-    headings = torch.stack(
+    lengths = parameters[:, :segment_count]
+    headings = torch.cat(
         (
-            torch.zeros(batch_count, dtype=dtype, device=device),
-            parameters[:, 3],
-            parameters[:, 4],
+            torch.zeros((batch_count, 1), dtype=dtype, device=device),
+            parameters[:, segment_count:],
         ),
         dim=1,
     )
@@ -83,12 +81,22 @@ def _evaluate_tensor_batch(
     pair_indices = torch.as_tensor(pairs_np[:, :3], dtype=torch.long, device=device)
     alpha = torch.as_tensor(pairs_np[:, 3], dtype=dtype, device=device)
     beta = torch.as_tensor(pairs_np[:, 4], dtype=dtype, device=device)
+
+    point_count = segment_count + 2  # all vertices plus the moving prefix endpoint
+    pair_first, pair_second = torch.triu_indices(
+        point_count, point_count, offset=1, device=device
+    )
+    nx = normals[:, 0]
+    ny = normals[:, 1]
     margin = 1e-10 * scale
     feasibility_tolerance = 1e-11 * scale
 
     def prefix_geometry(distance):
-        """Build five padded vertices and a mask for each path prefix."""
-        travelled = torch.clamp(distance[:, None] - cumulative[:, :3], min=0.0)
+        """Build padded prefix vertices and a mask for each candidate."""
+        travelled = torch.clamp(
+            distance[:, None] - cumulative[:, :segment_count],
+            min=0.0,
+        )
         travelled = torch.minimum(travelled, lengths)
         fractions = torch.where(
             lengths > 1e-14,
@@ -108,22 +116,8 @@ def _evaluate_tensor_batch(
         return prefix_points, mask
 
     def fits(prefix_points, point_mask):
-        """Test translated containment for every candidate in this batch."""
-        # All pairwise equality angles among five points. Switches involving
-        # currently inactive vertices merely subdivide intervals.
-        pair_first = torch.tensor(
-            [0, 0, 0, 0, 1, 1, 1, 2, 2, 3],
-            dtype=torch.long,
-            device=device,
-        )
-        pair_second = torch.tensor(
-            [1, 2, 3, 4, 2, 3, 4, 3, 4, 4],
-            dtype=torch.long,
-            device=device,
-        )
+        """Check translated containment for all headings, batched by path."""
         differences = prefix_points[:, pair_first] - prefix_points[:, pair_second]
-        nx = normals[:, 0]
-        ny = normals[:, 1]
         coeff_cos = (
             differences[:, None, :, 0] * nx[None, :, None]
             + differences[:, None, :, 1] * ny[None, :, None]
@@ -134,16 +128,16 @@ def _evaluate_tensor_batch(
         )
         roots = torch.remainder(torch.atan2(-coeff_cos, coeff_sin), _TWO_PI)
         other_roots = torch.remainder(roots + math.pi, _TWO_PI)
-        switch_angles = torch.cat((roots, other_roots), dim=2).reshape(batch_count, -1)
-        switch_angles = torch.where(
-            (switch_angles > 1e-11) & (switch_angles < _TWO_PI - 1e-11),
-            switch_angles,
-            torch.full_like(switch_angles, _TWO_PI),
+        switches = torch.cat((roots, other_roots), dim=2).reshape(batch_count, -1)
+        switches = torch.where(
+            (switches > 1e-11) & (switches < _TWO_PI - 1e-11),
+            switches,
+            torch.full_like(switches, _TWO_PI),
         )
         breakpoints = torch.cat(
             (
                 torch.zeros((batch_count, 1), dtype=dtype, device=device),
-                switch_angles,
+                switches,
                 torch.full((batch_count, 1), _TWO_PI, dtype=dtype, device=device),
             ),
             dim=1,
@@ -170,10 +164,19 @@ def _evaluate_tensor_batch(
         )
         scores = scores.masked_fill(~point_mask[:, None, None, :], -torch.inf)
         active_indices = torch.argmax(scores, dim=3)
-        expanded_cos = support_cos[:, None, :, :].expand(-1, midpoint.shape[1], -1, -1)
-        expanded_sin = support_sin[:, None, :, :].expand(-1, midpoint.shape[1], -1, -1)
-        active_cos = torch.gather(expanded_cos, 3, active_indices[:, :, :, None]).squeeze(3)
-        active_sin = torch.gather(expanded_sin, 3, active_indices[:, :, :, None]).squeeze(3)
+        interval_count = midpoint.shape[1]
+        expanded_cos = support_cos[:, None, :, :].expand(
+            -1, interval_count, -1, -1
+        )
+        expanded_sin = support_sin[:, None, :, :].expand(
+            -1, interval_count, -1, -1
+        )
+        active_cos = torch.gather(
+            expanded_cos, 3, active_indices[:, :, :, None]
+        ).squeeze(3)
+        active_sin = torch.gather(
+            expanded_sin, 3, active_indices[:, :, :, None]
+        ).squeeze(3)
 
         i = pair_indices[:, 0]
         j = pair_indices[:, 1]
@@ -224,8 +227,12 @@ def _evaluate_tensor_batch(
         feasible = (minimum <= feasibility_tolerance) & interval_valid[:, :, None]
         return torch.any(feasible, dim=(1, 2))
 
+    # For the complete path, every original vertex is active; the final
+    # duplicate keeps the padded representation identical to prefix batches.
     full_points = torch.cat((endpoints, endpoints[:, -1:, :]), dim=1)
-    full_mask = torch.ones((batch_count, 5), dtype=torch.bool, device=device)
+    full_mask = torch.ones(
+        (batch_count, point_count), dtype=torch.bool, device=device
+    )
     can_fit_entire_path = fits(full_points, full_mask)
     guaranteed = ~can_fit_entire_path
 
@@ -250,18 +257,25 @@ def evaluate_parameter_batch(
     batch_size: int = 128,
     bisection_iterations: int = 30,
 ) -> np.ndarray:
-    """Evaluate candidates in bounded device batches.
+    """Evaluate arbitrary-polyline candidates in bounded device batches.
 
-    SciPy's NumPy population stays in host RAM. CUDA copies only at most
-    batch_size candidates at a time, using pinned host-memory staging where
-    available. Float64 keeps the numerical path close to the scalar evaluator.
+    Parameter rows consist of n non-negative segment lengths followed by
+    n-1 absolute local headings. The first heading is fixed at zero because
+    the evaluator already scans the unknown global orientation.
+
+    Candidate populations stay in NumPy host RAM. Only a batch slice is
+    copied to the device, without requiring a pinned-memory staging copy.
+    Float64 is used to stay close to the scalar evaluator's numerical behavior.
     """
     values = np.asarray(parameters, dtype=np.float64)
-    if values.ndim != 2 or values.shape[1] != 5:
-        raise ValueError("parameters must have shape (candidate_count, 5)")
+    if values.ndim != 2 or values.shape[1] < 3 or values.shape[1] % 2 != 1:
+        raise ValueError(
+            "parameters must have shape (candidate_count, 2*n_segments-1), n_segments >= 2"
+        )
     if not np.all(np.isfinite(values)):
         raise ValueError("parameters must contain only finite values")
-    if np.any(values[:, :3] < 0.0):
+    segment_count = (values.shape[1] + 1) // 2
+    if np.any(values[:, :segment_count] < 0.0):
         raise ValueError("segment lengths must be non-negative")
     if device not in {"cpu", "cuda"}:
         raise ValueError("device must be 'cpu' or 'cuda'")
@@ -292,18 +306,7 @@ def evaluate_parameter_batch(
         for start in range(0, len(values), batch_size):
             stop = min(start + batch_size, len(values))
             host = torch.from_numpy(np.ascontiguousarray(values[start:stop]))
-            if device == "cuda":
-                try:
-                    host = host.pin_memory()
-                except RuntimeError:
-                    # Pinned RAM improves transfer speed but is not required.
-                    pass
-                device_parameters = host.to(
-                    "cuda",
-                    non_blocking=bool(host.is_pinned()),
-                )
-            else:
-                device_parameters = host.to("cpu")
+            device_parameters = host.to(device)
             objectives = _evaluate_tensor_batch(
                 device_parameters,
                 normals_np=constraints.normals,
