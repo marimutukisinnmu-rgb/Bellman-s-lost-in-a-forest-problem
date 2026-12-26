@@ -112,3 +112,23 @@ The CUDA evaluator is an implementation of the same numerical feasibility
 conditions, not an interval-arithmetic or formal proof certificate. Compare
 its CPU-device test results with known scalar-evaluator cases and independently
 re-evaluate every selected candidate with the scalar evaluator.
+
+
+## Variable segment count
+
+For n straight segments, the local path is parameterized by n non-negative
+lengths and n-1 local headings. The first heading is fixed to zero because the
+unknown global orientation is already quantified by the evaluator. The
+resulting parameter dimension is 2n-1.
+
+The generalized tensor evaluator pads a prefix with all n+1 vertices and its
+current endpoint. Pairwise support-switch angles among these points partition
+the heading circle; inactive future vertices are masked when selecting each
+side's active support vertex. Extra breakpoints caused by inactive vertices
+only subdivide intervals and do not change the active-support feasibility test.
+
+For the default triangle, the multi-segment optimizer seeds its population
+with the current three-segment incumbent embedded exactly in the larger
+parameterization: its final leg is split into equal collinear pieces. This
+provides a known candidate baseline for four- and higher-segment searches.
+The best candidate is subsequently checked by the scalar CPU evaluator.
