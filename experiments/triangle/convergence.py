@@ -13,15 +13,16 @@ from pathlib import Path
 
 import numpy as np
 
-from src.geometry import equilateral_triangle
+from src.geometry import scalene_triangle
 from .theta_scan import _straight_ray_exit_distances, sample_interior_grid
 
 
 def scan_convergence(
     resolutions: tuple[int, ...] = (20, 40, 80, 160),
-    angle_min_deg: float = 235.0,
-    angle_max_deg: float = 245.0,
-    angle_step_deg: float = 0.05,
+    angle_min_deg: float = 0.0,
+    angle_max_deg: float = 359.0,
+    angle_step_deg: float = 1.0,
+    triangle: np.ndarray | None = None,
 ) -> list[dict[str, float]]:
     """Measure the maximum sampled straight-ray distance at each grid size."""
     if not resolutions:
@@ -48,12 +49,14 @@ def scan_convergence(
 
     angles_deg = angle_min_deg + np.arange(rounded_count + 1) * angle_step_deg
     angles = np.deg2rad(angles_deg)
-    triangle = equilateral_triangle()
+    vertices = scalene_triangle() if triangle is None else np.asarray(triangle, dtype=float)
+    if vertices.shape != (3, 2) or not np.all(np.isfinite(vertices)):
+        raise ValueError("triangle must contain exactly three finite 2D vertices")
     results: list[dict[str, float]] = []
 
     for resolution in normalized_resolutions:
-        starts = sample_interior_grid(resolution, triangle)
-        distances = _straight_ray_exit_distances(starts, angles, triangle)
+        starts = sample_interior_grid(resolution, vertices)
+        distances = _straight_ray_exit_distances(starts, angles, vertices)
 
         flat_index = int(np.argmax(distances))
         start_index, angle_index = np.unravel_index(flat_index, distances.shape)
@@ -179,10 +182,11 @@ def write_svg(records: list[dict[str, float]], output_path: Path) -> None:
 
 def run_experiment(
     resolutions: tuple[int, ...] = (20, 40, 80, 160),
-    angle_min_deg: float = 235.0,
-    angle_max_deg: float = 245.0,
-    angle_step_deg: float = 0.05,
+    angle_min_deg: float = 0.0,
+    angle_max_deg: float = 359.0,
+    angle_step_deg: float = 1.0,
     output_dir: Path | None = None,
+    triangle: np.ndarray | None = None,
 ) -> tuple[list[dict[str, float]], Path, Path]:
     """Run convergence study and write CSV and SVG."""
     if output_dir is None:
@@ -195,6 +199,7 @@ def run_experiment(
         angle_min_deg=angle_min_deg,
         angle_max_deg=angle_max_deg,
         angle_step_deg=angle_step_deg,
+        triangle=triangle,
     )
     csv_path = output_dir / "theta_convergence.csv"
     svg_path = output_dir / "theta_convergence.svg"
@@ -214,9 +219,11 @@ def main(argv: list[str] | None = None) -> int:
         default=[20, 40, 80, 160],
         help="Increasing barycentric grid resolutions",
     )
-    parser.add_argument("--angle-min", type=float, default=235.0)
-    parser.add_argument("--angle-max", type=float, default=245.0)
-    parser.add_argument("--angle-step", type=float, default=0.05)
+    parser.add_argument("--angle-min", type=float, default=0.0)
+    parser.add_argument("--angle-max", type=float, default=359.0)
+    parser.add_argument("--angle-step", type=float, default=1.0)
+    parser.add_argument("--apex-x", type=float, default=0.35)
+    parser.add_argument("--apex-y", type=float, default=0.8)
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args(argv)
 
@@ -226,9 +233,10 @@ def main(argv: list[str] | None = None) -> int:
         angle_max_deg=args.angle_max,
         angle_step_deg=args.angle_step,
         output_dir=args.output_dir,
+        triangle=scalene_triangle(args.apex_x, args.apex_y),
     )
 
-    print("Bellman triangle position-grid convergence")
+    print("Bellman scalene-triangle full-angle position-grid convergence")
     print(f"Theta range : {args.angle_min:g} to {args.angle_max:g} degrees")
     print(f"Theta step  : {args.angle_step:g} degrees")
     print()
