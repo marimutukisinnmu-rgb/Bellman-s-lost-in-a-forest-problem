@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.geometry import equilateral_triangle
+from src.geometry import scalene_triangle, triangle_diameter
 
 
 def _cross2(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -31,7 +31,7 @@ def sample_interior_grid(
     if isinstance(resolution, bool) or not isinstance(resolution, int) or resolution < 3:
         raise ValueError("resolution must be an integer >= 3")
 
-    vertices = equilateral_triangle() if triangle is None else np.asarray(triangle, dtype=float)
+    vertices = scalene_triangle() if triangle is None else np.asarray(triangle, dtype=float)
     if vertices.shape != (3, 2) or not np.all(np.isfinite(vertices)):
         raise ValueError("triangle must contain exactly three finite 2D vertices")
 
@@ -113,7 +113,7 @@ def scan_theta(
     if isinstance(theta_steps, bool) or not isinstance(theta_steps, int) or theta_steps < 1:
         raise ValueError("theta_steps must be a positive integer")
 
-    vertices = equilateral_triangle() if triangle is None else np.asarray(triangle, dtype=float)
+    vertices = scalene_triangle() if triangle is None else np.asarray(triangle, dtype=float)
     if vertices.shape != (3, 2) or not np.all(np.isfinite(vertices)):
         raise ValueError("triangle must contain exactly three finite 2D vertices")
 
@@ -246,6 +246,7 @@ def run_experiment(
     resolution: int = 40,
     theta_steps: int = 360,
     output_dir: Path | None = None,
+    triangle: np.ndarray | None = None,
 ) -> tuple[list[dict[str, float]], Path, Path]:
     """Run the sweep and write CSV and SVG outputs."""
     if output_dir is None:
@@ -253,7 +254,7 @@ def run_experiment(
     else:
         output_dir = Path(output_dir)
 
-    records = scan_theta(resolution=resolution, theta_steps=theta_steps)
+    records = scan_theta(resolution=resolution, theta_steps=theta_steps, triangle=triangle)
     csv_path = output_dir / "theta_scan.csv"
     svg_path = output_dir / "theta_scan.svg"
     write_csv(records, csv_path)
@@ -263,10 +264,12 @@ def run_experiment(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Vectorized initial-heading scan for a straight-ahead strategy."
+        description="Full-circle heading scan for a scalene-triangle straight-ahead strategy."
     )
     parser.add_argument("--resolution", type=int, default=40, help="Barycentric grid resolution (default: 40)")
     parser.add_argument("--theta-steps", type=int, default=360, help="Number of equally spaced headings (default: 360)")
+    parser.add_argument("--apex-x", type=float, default=0.35, help="X coordinate of vertex C (default: 0.35)")
+    parser.add_argument("--apex-y", type=float, default=0.8, help="Y coordinate of vertex C (default: 0.8)")
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -275,10 +278,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    triangle = scalene_triangle(args.apex_x, args.apex_y)
     records, csv_path, svg_path = run_experiment(
         resolution=args.resolution,
         theta_steps=args.theta_steps,
         output_dir=args.output_dir,
+        triangle=triangle,
     )
 
     worst = max(records, key=lambda row: row["worst_distance"])
