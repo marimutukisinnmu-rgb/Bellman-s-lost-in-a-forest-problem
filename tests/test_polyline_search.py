@@ -103,3 +103,30 @@ def test_four_segment_embedded_seed_has_same_scalar_value_as_three_segments():
     assert four_result.worst_case_distance == pytest.approx(
         three_result.worst_case_distance, abs=3e-7
     )
+
+
+def test_four_segment_cuda_evaluator_matches_scalar_cpu_evaluator():
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA is not available in this PyTorch environment")
+
+    triangle = scalene_triangle()
+    parameters = _seed_for_segment_count(4)
+    path = polyline_from_parameters(parameters)
+
+    cuda_objective = evaluate_parameter_batch(
+        np.asarray([parameters]),
+        triangle,
+        device="cuda",
+        batch_size=1,
+        bisection_iterations=24,
+    )[0]
+    scalar = evaluate_polyline_worst_case(
+        path,
+        triangle,
+        bisection_iterations=24,
+    )
+    assert scalar.guaranteed
+    assert cuda_objective == pytest.approx(
+        scalar.worst_case_distance, abs=3e-6
+    )
