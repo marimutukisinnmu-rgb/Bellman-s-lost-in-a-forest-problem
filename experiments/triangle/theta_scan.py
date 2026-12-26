@@ -264,12 +264,12 @@ def run_experiment(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Full-circle heading scan for a scalene-triangle straight-ahead strategy."
+        description="Full-circle heading scan for a sharp scalene-triangle straight-ahead strategy."
     )
     parser.add_argument("--resolution", type=int, default=40, help="Barycentric grid resolution (default: 40)")
     parser.add_argument("--theta-steps", type=int, default=360, help="Number of equally spaced headings (default: 360)")
-    parser.add_argument("--apex-x", type=float, default=0.35, help="X coordinate of vertex C (default: 0.35)")
-    parser.add_argument("--apex-y", type=float, default=0.8, help="Y coordinate of vertex C (default: 0.8)")
+    parser.add_argument("--apex-x", type=float, default=0.32, help="X coordinate of vertex C (default: 0.32)")
+    parser.add_argument("--apex-y", type=float, default=2.5, help="Y coordinate of vertex C (default: 2.5)")
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -289,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     worst = max(records, key=lambda row: row["worst_distance"])
     sample_count = int(records[0]["sample_count"]) if records else 0
 
-    print("Bellman triangle theta scan (vectorized)")
+    print("Bellman sharp scalene-triangle theta scan (vectorized)")
     print(f"Starting positions per theta : {sample_count}")
     print(f"Theta steps                  : {len(records)}")
     print(f"Global sampled worst distance: {worst['worst_distance']:.12f}")
