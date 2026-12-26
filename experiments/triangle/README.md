@@ -1,6 +1,25 @@
-# Equilateral-triangle experiments
+# Triangle-forest experiments
 
-## Initial experiment: vectorized heading-angle scan
+## Research forest
+
+The default example is a scalene triangle with:
+
+- A = (0, 0)
+- B = (1, 0)
+- C = (0.35, 0.8)
+
+The side lengths AB, BC, CA are approximately 1.000000, 1.030776, and
+0.873212. The three side lengths are pairwise different.
+
+The geometry and intersection routines accept arbitrary non-degenerate
+triangle vertices. To test a different shape from Python, pass a 3x2 NumPy
+array to scan_theta or scan_convergence. The command-line interface also
+supports changing the apex coordinates with --apex-x and --apex-y.
+
+The old equilateral triangle helper remains available for comparisons, but
+the default experiments now use the scalene triangle.
+
+## Full heading scan
 
 Run from the repository root:
 
@@ -8,58 +27,45 @@ Run from the repository root:
 
 Defaults:
 
-- Triangle side length: 1
-- Starting positions: a deterministic barycentric interior grid with
-  --resolution 40 (741 positions)
-- Initial heading: 360 equally spaced values from 0 degrees through 359 degrees
-- Strategy: walk straight ahead along the unknown initial heading
-- Calculation: vectorized ray/edge intersections using NumPy broadcasting
+- Position grid resolution: 40 (741 strictly interior points)
+- Heading: 360 values from 0 degrees through 359 degrees
+- Strategy: straight ahead from the unknown initial heading
+- Calculation: vectorized ray/edge intersections
 - Outputs: results/theta_scan.csv and results/theta_scan.svg
 
-For a quick check:
+Try another scalene shape:
+
+    python -m experiments.triangle.theta_scan --apex-x 0.2 --apex-y 0.9
+
+Quick test:
 
     python -m experiments.triangle.theta_scan --resolution 12 --theta-steps 60
 
-To increase sampling density:
-
-    python -m experiments.triangle.theta_scan --resolution 80 --theta-steps 720
-
-## Interpretation and limitations
-
-For each sampled heading, the program records the largest exit distance over
-the finite set of sampled interior starting positions. It also records the
-sampled starting point that attained that maximum.
-
-The straight-ray distances are computed directly from ray/segment intersection
-equations for all sampled starts and headings in vectorized NumPy operations.
-The generic polyline simulator is not called once per sample.
-
-This is a baseline experiment for the straight-ahead strategy, not an optimizer
-over arbitrary paths. The position grid is finite and excludes the boundary;
-therefore the reported maximum is not a rigorous continuous worst-case bound.
-A denser grid can reveal behavior missed by a coarser grid, but does not turn
-the result into a proof.
-
-The reported distance is the first boundary contact along the ray, not the
-length of an artificially extended path.
-
-
-## Second experiment: grid convergence near the observed worst case
+## Grid convergence
 
 Run:
 
     python -m experiments.triangle.convergence
 
-The default experiment scans theta from 235 to 245 degrees in 0.05-degree
-increments. It repeats the scan with barycentric position-grid resolutions
-20, 40, 80, and 160.
+The convergence experiment now scans the full heading circle at one-degree
+increments by default, rather than reusing a narrow angle window from the
+equilateral experiment. It compares position-grid resolutions 20, 40, 80.
+Outputs are results/theta_convergence.csv and results/theta_convergence.svg.
 
-Outputs:
+Try another scalene shape:
 
-- results/theta_convergence.csv
-- results/theta_convergence.svg
+    python -m experiments.triangle.convergence --apex-x 0.2 --apex-y 0.9
 
-The position grids are nested for these resolutions, so with the same angle
-grid the sampled maximum should not decrease as resolution increases. Values
-that approach 1 are consistent with straight rays passing close to a full
-triangle side. This numerical observation is not itself a proof.
+## What this experiment does not solve
+
+A scalene triangle has no threefold rotational symmetry. The three side
+lengths and three interior angles differ, so worst-case configurations that
+were equivalent in a symmetric triangle may become distinct. This creates
+many more geometric cases to investigate.
+
+The present code evaluates only the straight-ahead strategy over finite grids
+of starting positions and headings. It does not optimize arbitrary paths and
+does not prove a continuous worst-case bound or a globally optimal escape
+strategy. The full-angle scan is a way to discover candidate difficult
+directions without assuming the equilateral triangle's special angles remain
+relevant.
