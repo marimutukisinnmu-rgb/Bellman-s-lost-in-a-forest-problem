@@ -1,23 +1,31 @@
-# Triangle-forest experiments
+# Sharp scalene-triangle experiments
 
-## Research forest
+## Default research forest
 
-The default example is a scalene triangle with:
+The default triangle has a narrow apex and three unequal side lengths:
 
 - A = (0, 0)
 - B = (1, 0)
-- C = (0.35, 0.8)
+- C = (0.32, 2.5)
 
-The side lengths AB, BC, CA are approximately 1.000000, 1.030776, and
-0.873212. The three side lengths are pairwise different.
+Its interior angles are approximately:
 
-The geometry and intersection routines accept arbitrary non-degenerate
-triangle vertices. To test a different shape from Python, pass a 3x2 NumPy
-array to scan_theta or scan_convergence. The command-line interface also
-supports changing the apex coordinates with --apex-x and --apex-y.
+- angle A: 82.71 degrees
+- angle B: 74.78 degrees
+- angle C: 22.51 degrees
 
-The old equilateral triangle helper remains available for comparisons, but
-the default experiments now use the scalene triangle.
+Its side lengths AB, BC, CA are approximately:
+
+- AB = 1.000000
+- BC = 2.590830
+- CA = 2.520397
+
+The apex angle at C is deliberately sharp. This benchmark is scalene, so no
+non-trivial symmetry identifies its three vertices or sides.
+
+The geometry functions accept arbitrary non-degenerate triangle vertices.
+The default apex can be changed from the command line with --apex-x and
+--apex-y, or directly in Python by passing a 3x2 NumPy array.
 
 ## Full heading scan
 
@@ -33,39 +41,34 @@ Defaults:
 - Calculation: vectorized ray/edge intersections
 - Outputs: results/theta_scan.csv and results/theta_scan.svg
 
-Try another scalene shape:
+Try a different sharp scalene shape:
 
-    python -m experiments.triangle.theta_scan --apex-x 0.2 --apex-y 0.9
+    python -m experiments.triangle.theta_scan --apex-x 0.25 --apex-y 3.0
 
 Quick test:
 
     python -m experiments.triangle.theta_scan --resolution 12 --theta-steps 60
 
-## Grid convergence
+## Full-circle grid convergence
 
 Run:
 
     python -m experiments.triangle.convergence
 
-The convergence experiment now scans the full heading circle at one-degree
-increments by default, rather than reusing a narrow angle window from the
-equilateral experiment. It compares position-grid resolutions 20, 40, 80.
-Outputs are results/theta_convergence.csv and results/theta_convergence.svg.
+The default convergence scan covers the entire heading circle from 0 through
+359 degrees in one-degree increments. It compares position-grid resolutions
+20, 40, 80, and 160. Outputs are results/theta_convergence.csv and
+results/theta_convergence.svg.
 
-Try another scalene shape:
+Try a different shape:
 
-    python -m experiments.triangle.convergence --apex-x 0.2 --apex-y 0.9
+    python -m experiments.triangle.convergence --apex-x 0.25 --apex-y 3.0
 
-## What this experiment does not solve
+## Research limitation
 
-A scalene triangle has no threefold rotational symmetry. The three side
-lengths and three interior angles differ, so worst-case configurations that
-were equivalent in a symmetric triangle may become distinct. This creates
-many more geometric cases to investigate.
-
-The present code evaluates only the straight-ahead strategy over finite grids
-of starting positions and headings. It does not optimize arbitrary paths and
-does not prove a continuous worst-case bound or a globally optimal escape
-strategy. The full-angle scan is a way to discover candidate difficult
-directions without assuming the equilateral triangle's special angles remain
-relevant.
+Breaking the equilateral symmetry creates many distinct relationships between
+the three sides, three interior angles, and candidate escape directions. A
+single sharp scalene triangle is only one benchmark shape. The present
+experiments evaluate straight-ahead motion on finite grids; they do not
+optimize arbitrary paths and do not prove a continuous minimax bound or a
+globally optimal escape strategy.
