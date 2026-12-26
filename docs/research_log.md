@@ -86,3 +86,40 @@ to zero length and reproduced the three-segment candidate at approximately
 This is only an optimizer observation. It does not show that four segments
 cannot improve the result; it shows that these limited runs did not find such
 an improvement.
+
+
+## 2026-12-27 — GPU-refined three-segment incumbent
+
+A CUDA differential-evolution run on the default triangle used 50 population
+members, batch size 32, and terminated successfully after 85 generations and
+4,300 candidate evaluations. The best three-segment path was:
+
+| Vertex | x | y |
+|---|---:|---:|
+| P0 | 0.000000000 | 0.000000000 |
+| P1 | 1.000002101 | 0.000000000 |
+| P2 | -0.066218869 | 1.861323161 |
+| P3 | 0.177873544 | 4.240632811 |
+
+The scalar CPU evaluator rechecked the candidate at 45 bisection iterations
+and reported a worst-case first-exit distance of 2.000755869161. The
+three-segment candidate is therefore the current numerical incumbent in this
+repository. It remains a heuristic result, not a global optimality proof.
+
+A repeated run with GPU batch size 8 returned the same path and distance,
+indicating that the batch partition did not change this run's numerical
+outcome. This is a reproducibility observation, not a memory-usage benchmark.
+
+## 2026-12-27 — Generalized multi-segment search
+
+The path-parameterization and batched tensor evaluator have been generalized
+to three or more segments. For the default triangle, the initial population
+embeds the current incumbent exactly: the final leg is divided into equal
+collinear subsegments, preserving the same geometric polyline and its
+worst-case distance before mutation.
+
+The next experiment is a four-segment CUDA search. It tests whether a genuine
+additional turn can improve the current 2.000755869161 incumbent. A result
+that retains a zero-length or collinear extra segment should be interpreted
+as the optimizer reproducing the lower-dimensional incumbent, not evidence
+that the larger family has been exhausted.
