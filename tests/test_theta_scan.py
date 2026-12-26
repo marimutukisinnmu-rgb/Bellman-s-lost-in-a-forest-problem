@@ -1,4 +1,4 @@
-"""Tests for the vectorized theta scan on scalene triangles."""
+"""Tests for the vectorized theta scan on sharp scalene triangles."""
 import math
 
 import numpy as np
@@ -59,7 +59,7 @@ def test_vectorized_ray_distances_match_scalar_simulator():
     for start_index, start in enumerate(starts):
         for angle_index, angle in enumerate(angles):
             scalar = first_exit_distance(
-                [(0.0, 0.0), (2.5, 0.0)],
+                [(0.0, 0.0), (3.0, 0.0)],
                 start,
                 float(angle),
                 triangle,
