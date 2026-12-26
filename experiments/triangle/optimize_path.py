@@ -105,8 +105,32 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--population", type=int, default=35)
     parser.add_argument("--seed", type=int, default=20261226)
     parser.add_argument("--bisection-iterations", type=int, default=30)
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "cuda"),
+        default="auto",
+        help="Evaluation device: auto selects CUDA when a CUDA-enabled PyTorch build is available.",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=128,
+        help="Maximum candidates transferred to the GPU at once (default: 128).",
+    )
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    if args.device == "auto":
+        from src.gpu_evaluation import cuda_is_available
+        device = "cuda" if cuda_is_available() else "cpu"
+    else:
+        device = args.device
+    if device == "cuda":
+        from src.gpu_evaluation import cuda_is_available
+        if not cuda_is_available():
+            parser.error("CUDA requested, but PyTorch cannot access a CUDA GPU.")
+    if args.batch_size < 1:
+        parser.error("--batch-size must be a positive integer.")
 
     triangle = scalene_triangle(args.apex_x, args.apex_y)
     result = optimize_three_segment_path(
@@ -115,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
         population_size=args.population,
         seed=args.seed,
         bisection_iterations=args.bisection_iterations,
+        device=device,
+        batch_size=args.batch_size,
     )
 
     output_dir = (
@@ -147,6 +173,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     payload = {
         "method": "three-segment polyline; analytic continuous-pose containment; differential evolution",
+        "evaluation_device": device,
+        "population_storage": "SciPy NumPy population in host RAM",
+        "gpu_batch_size": args.batch_size if device == "cuda" else None,
+        "evaluation_dtype": "float64",
         "triangle": triangle.tolist(),
         "side_lengths": triangle_side_lengths(triangle).tolist(),
         "interior_angles_degrees": np.rad2deg(triangle_angles(triangle)).tolist(),
@@ -181,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     print("Triangle angles       : " + ", ".join(
         f"{value:.6f}" for value in np.rad2deg(triangle_angles(triangle))
     ) + " degrees")
+    print(f"Evaluation device      : {device}")
+    if device == "cuda":
+        print(f"GPU batch size         : {args.batch_size}")
     print(f"Guaranteed             : {evaluation.guaranteed}")
     if evaluation.guaranteed:
         print(f"Worst-case distance    : {evaluation.worst_case_distance:.12f}")
