@@ -59,3 +59,22 @@ prefix. Differential evolution searches a restricted three-segment path
 family. This is numerical research, not a proof of global optimality.
 
 See docs/polyline_minimax_method.md for the mathematical reduction.
+
+
+## First checked three-segment candidate
+
+For the default sharp scalene triangle, a three-segment candidate was checked
+using the continuous-pose containment evaluator:
+
+- Worst-case first-exit distance: approximately 2.000886
+- Longest triangle side (straight-ahead baseline): approximately 2.590830
+- Path vertices in local coordinates:
+  - (0, 0)
+  - (1.00000008, 0)
+  - (0.22582248, 1.35696530)
+  - (-1.98966377, 0.47819383)
+
+This is a reproducible candidate in the three-segment family, not an optimality
+proof. The differential-evolution search can be run again with:
+
+    python -m experiments.triangle.optimize_path --maxiter 35 --population 35
