@@ -59,8 +59,9 @@ Recorded evaluation:
 - Limiting heading witness: approximately 225.319802 degrees
 - Limiting initial position witness: approximately (0.73625221, 0.96966100)
 
-The scalar segment/boundary simulator gives the same first-exit distance for
-the recorded witness to numerical precision.
+The witness path reaches the base vertex B=(1, 0) at the limiting first
+contact. The scalar segment/boundary simulator gives the same first-exit
+distance for the recorded witness to numerical precision.
 
 Compared with the straight-ahead baseline of 2.590829983, this candidate
 reduces the measured worst-case distance by approximately 22.77%.
