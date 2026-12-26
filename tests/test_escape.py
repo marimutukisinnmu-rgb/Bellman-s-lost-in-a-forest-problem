@@ -1,13 +1,14 @@
-"""First-exit distance tests for a fixed path and unknown initial pose."""
+"""First-exit distance tests on a scalene triangle."""
 import math
 
+import numpy as np
 import pytest
 
-from src.geometry import equilateral_triangle
+from src.geometry import scalene_triangle
 from src.escape import first_exit_distance
 
 
-TRIANGLE = equilateral_triangle()
+TRIANGLE = scalene_triangle()
 
 
 def test_starting_on_boundary_means_zero_escape_distance():
@@ -16,7 +17,6 @@ def test_starting_on_boundary_means_zero_escape_distance():
 
 
 def test_straight_path_exits_through_base_at_known_distance():
-    # Local path points right; theta=0, start is 0.2 above the base.
     path = [(0.0, 0.0), (1.0, 0.0)]
     distance = first_exit_distance(path, (0.5, 0.2), -math.pi / 2.0, TRIANGLE)
     assert distance == pytest.approx(0.2)
@@ -34,7 +34,11 @@ def test_invalid_start_outside_triangle_is_rejected():
 
 
 def test_path_can_exit_at_a_vertex():
-    # The ray from the centroid toward the top vertex reaches it at this distance.
+    centroid = TRIANGLE.mean(axis=0)
+    target = TRIANGLE[2]
+    direction = target - centroid
+    theta = math.atan2(float(direction[1]), float(direction[0]))
+    expected_distance = float(np.linalg.norm(direction))
     path = [(0.0, 0.0), (2.0, 0.0)]
-    distance = first_exit_distance(path, (0.5, math.sqrt(3.0) / 6.0), math.pi / 2.0, TRIANGLE)
-    assert distance == pytest.approx(math.sqrt(3.0) / 3.0)
+    distance = first_exit_distance(path, centroid, theta, TRIANGLE)
+    assert distance == pytest.approx(expected_distance)
