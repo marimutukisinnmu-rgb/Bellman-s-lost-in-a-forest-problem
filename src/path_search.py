@@ -65,7 +65,7 @@ def optimize_three_segment_path(
     triangle: Sequence[Sequence[float]] | None = None,
     *,
     maxiter: int = 30,
-    population_size: int = 10,
+    population_size: int = 35,
     seed: int = 20261226,
     bisection_iterations: int = 30,
 ) -> ThreeSegmentSearchResult:
