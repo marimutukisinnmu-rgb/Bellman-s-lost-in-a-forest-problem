@@ -92,3 +92,17 @@ Use `--device cpu` to keep the original scalar CPU evaluator, or
 `--device cuda` to require CUDA. PyTorch is optional; automatic mode falls
 back to CPU if CUDA is unavailable. See
 `experiments/triangle/README.md` for details and benchmarking cautions.
+
+
+## Generalized multi-segment path search
+
+To investigate whether additional turns improve the current three-segment
+incumbent, use the generalized optimizer:
+
+    python -m experiments.triangle.optimize_polyline --segments 4 --device cuda --batch-size 8 --maxiter 150 --population 50
+
+The default-triangle initial population includes the current best three-segment
+route embedded exactly as a four-segment route by splitting its final straight
+leg into two collinear pieces. The same approach works for five or more
+segments. The winning candidate is rechecked by the scalar CPU evaluator.
+See `experiments/triangle/README.md` for details.
