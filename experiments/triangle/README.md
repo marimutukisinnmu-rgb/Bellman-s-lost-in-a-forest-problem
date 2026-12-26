@@ -72,3 +72,38 @@ single sharp scalene triangle is only one benchmark shape. The present
 experiments evaluate straight-ahead motion on finite grids; they do not
 optimize arbitrary paths and do not prove a continuous minimax bound or a
 globally optimal escape strategy.
+
+
+## Three-segment path optimization
+
+Run:
+
+    python -m experiments.triangle.optimize_path
+
+This searches paths with three straight segments and two turns. The first
+segment is fixed along local +x; the local headings of segments two and three,
+plus all three segment lengths, are optimized.
+
+Unlike the earlier theta scan, the path evaluator does not sample initial
+positions. It uses translated-path containment in the triangle to eliminate
+the unknown initial position. For each fixed path prefix, support-function
+switch angles partition the entire heading circle into intervals; trigonometric
+feasibility is checked on each interval. Bisection then finds the worst-case
+first-exit distance.
+
+The search uses SciPy's differential evolution and may take longer than the
+vectorized straight-line scan. Control it with:
+
+    python -m experiments.triangle.optimize_path --maxiter 15 --population 8
+
+Outputs:
+
+- results/three_segment_search.json
+- results/three_segment_witness.svg
+
+A checked three-segment seed for the default sharp triangle currently gives a
+worst-case distance near 2.000886, compared with a longest side of about
+2.590830 for the straight-ahead baseline. This is a candidate in the
+three-segment family, not a proof that it is optimal.
+
+For method details, see docs/polyline_minimax_method.md.
