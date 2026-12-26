@@ -114,7 +114,7 @@ For method details, see docs/polyline_minimax_method.md.
 The differential-evolution population remains in SciPy/NumPy host memory.
 When CUDA is selected, the objective evaluates a batch of candidates with
 PyTorch tensors on the GPU. Only up to the configured batch size is copied to
-VRAM at once; pinned host-memory staging is used when available. The numeric
+VRAM at once; ordinary host-memory transfers are used to avoid an extra pinned-memory allocation. The numeric
 evaluation uses float64 to stay close to the existing scalar evaluator.
 
 A CUDA-enabled PyTorch installation is optional. The default device is
@@ -143,3 +143,28 @@ uses float64, and the GTX 960 has limited double-precision throughput. Compare
 wall-clock time and final candidate quality against `--device cpu` before
 choosing a default for long runs. The scalar CPU evaluator remains available
 as the independent final re-check for the reported best candidate.
+
+
+## Arbitrary-segment polyline optimization
+
+The generalized optimizer can search paths with three or more straight
+segments. Unlike the original three-segment command, the number of lengths and
+turns is configurable. For the default triangle, its initial population
+contains the current best three-segment route represented as the same
+geometric route with the final leg split into equal collinear pieces.
+
+Run a four-segment search:
+
+    python -m experiments.triangle.optimize_polyline --segments 4 --device cuda --batch-size 8 --maxiter 150 --population 50
+
+Try five segments:
+
+    python -m experiments.triangle.optimize_polyline --segments 5 --device cuda --batch-size 8 --maxiter 150 --population 50
+
+Output files are named `4_segment_search.json` and
+`4_segment_witness.svg` (or the corresponding segment count). The best
+candidate is always re-evaluated by the original scalar CPU evaluator at a
+higher bisection count before it is written.
+
+The search is still heuristic. A four-segment search that fails to beat the
+three-segment incumbent does not prove that additional turns cannot help.
