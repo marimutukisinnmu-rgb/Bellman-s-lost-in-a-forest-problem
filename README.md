@@ -78,3 +78,17 @@ This is a reproducible candidate in the three-segment family, not an optimality
 proof. The differential-evolution search can be run again with:
 
     python -m experiments.triangle.optimize_path --maxiter 35 --population 35
+
+
+## Optional CUDA path evaluation
+
+The optimizer can batch candidate evaluations through PyTorch CUDA while
+SciPy keeps the candidate population in host RAM. Only a bounded batch is
+transferred to VRAM at a time:
+
+    python -m experiments.triangle.optimize_path --device auto --batch-size 32
+
+Use `--device cpu` to keep the original scalar CPU evaluator, or
+`--device cuda` to require CUDA. PyTorch is optional; automatic mode falls
+back to CPU if CUDA is unavailable. See
+`experiments/triangle/README.md` for details and benchmarking cautions.
