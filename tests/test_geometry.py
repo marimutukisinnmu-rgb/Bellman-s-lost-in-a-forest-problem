@@ -23,7 +23,10 @@ def test_unit_equilateral_triangle_vertices():
 def test_equilateral_triangle_area_is_sqrt_three_over_four():
     triangle = equilateral_triangle(side=1.0)
     a, b, c = triangle
-    area = abs(np.cross(b - a, c - a)) / 2.0
+    ab = b - a
+    ac = c - a
+    cross_2d = ab[0] * ac[1] - ab[1] * ac[0]
+    area = abs(cross_2d) / 2.0
     assert area == pytest.approx(math.sqrt(3.0) / 4.0)
 
 
