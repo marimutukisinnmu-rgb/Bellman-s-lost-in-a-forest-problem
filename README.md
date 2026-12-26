@@ -45,3 +45,17 @@ Breaking symmetry removes many equivalent cases: different sides, vertices,
 and interior angles can produce distinct candidate worst cases. A scan can
 help discover candidates, but cannot prove a continuous minimax result or
 solve the general scalene-triangle problem.
+
+
+## Three-segment path optimization
+
+Install the development dependencies, including SciPy, then run:
+
+    python -m experiments.triangle.optimize_path
+
+The path evaluator uses analytic translated-containment constraints to cover
+all initial positions and the full heading circle for each fixed polyline
+prefix. Differential evolution searches a restricted three-segment path
+family. This is numerical research, not a proof of global optimality.
+
+See docs/polyline_minimax_method.md for the mathematical reduction.
