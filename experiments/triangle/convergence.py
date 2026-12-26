@@ -222,8 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--angle-min", type=float, default=0.0)
     parser.add_argument("--angle-max", type=float, default=359.0)
     parser.add_argument("--angle-step", type=float, default=1.0)
-    parser.add_argument("--apex-x", type=float, default=0.35)
-    parser.add_argument("--apex-y", type=float, default=0.8)
+    parser.add_argument("--apex-x", type=float, default=0.32)
+    parser.add_argument("--apex-y", type=float, default=2.5)
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args(argv)
 
