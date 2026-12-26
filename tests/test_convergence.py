@@ -1,4 +1,4 @@
-"""Tests for full-angle convergence scans on a scalene triangle."""
+"""Tests for full-angle convergence scans on the sharp scalene triangle."""
 import math
 
 import pytest
