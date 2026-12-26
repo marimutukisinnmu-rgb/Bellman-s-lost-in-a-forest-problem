@@ -102,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--apex-x", type=float, default=0.32)
     parser.add_argument("--apex-y", type=float, default=2.5)
     parser.add_argument("--maxiter", type=int, default=30)
-    parser.add_argument("--population", type=int, default=10)
+    parser.add_argument("--population", type=int, default=35)
     parser.add_argument("--seed", type=int, default=20261226)
     parser.add_argument("--bisection-iterations", type=int, default=30)
     parser.add_argument("--output-dir", type=Path, default=None)
