@@ -72,3 +72,16 @@ proof that the candidate is the best three-segment path, and it is not a proof
 of the best possible escape strategy among all curves. Differential evolution
 is a heuristic search. More starts, more path segments, and independent
 numerical verification remain useful.
+
+
+### Four-segment pilot
+
+A separate exploratory differential-evolution pilot added a fourth segment and
+a third local heading parameter. Two short runs (15 and 25 generations) did
+not improve the best value. The best individual collapsed its fourth segment
+to zero length and reproduced the three-segment candidate at approximately
+2.00088617.
+
+This is only an optimizer observation. It does not show that four segments
+cannot improve the result; it shows that these limited runs did not find such
+an improvement.
