@@ -10,7 +10,6 @@ import numpy as np
 
 from src.geometry import scalene_triangle, triangle_angles, triangle_side_lengths
 from src.polyline_search import optimize_polyline_path
-from src.polyline import polyline_prefix
 from experiments.triangle.optimize_path import _world_prefix, write_witness_svg
 
 
