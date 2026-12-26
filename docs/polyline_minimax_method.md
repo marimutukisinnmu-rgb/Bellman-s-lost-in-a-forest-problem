@@ -86,3 +86,29 @@ curves. The result is a candidate and a reproducible numerical benchmark.
   worst-case first-exit distance should approach the diameter.
 - Re-evaluate optimized candidates with a larger bisection count.
 - Keep numerical optimization separate from mathematical proof.
+
+
+## Batched PyTorch CUDA evaluator
+
+An optional batched evaluator mirrors the fixed-prefix support-function test
+with float64 PyTorch tensors. Differential evolution still owns its NumPy
+population in host RAM. For each vectorized objective call, candidate slices
+are transferred to CUDA in batches, evaluated in parallel, then only their
+scalar objective values are copied back. Pinned host-memory staging is used
+when the runtime supports it.
+
+This keeps the VRAM footprint bounded independently of the total population
+size. The batch size is a transfer/working-set limit, not the population size.
+The CPU implementation remains the fallback and is also used to re-check the
+best candidate at higher bisection precision.
+
+CUDA mode uses SciPy's vectorized objective and deferred generation updates.
+That changes the evolutionary update schedule from CPU mode's immediate
+updates, so identical seeds do not imply identical search paths or results.
+GPU speedup must be measured: float64 workloads can be relatively slow on
+consumer GPUs with limited double-precision throughput.
+
+The CUDA evaluator is an implementation of the same numerical feasibility
+conditions, not an interval-arithmetic or formal proof certificate. Compare
+its CPU-device test results with known scalar-evaluator cases and independently
+re-evaluate every selected candidate with the scalar evaluator.
