@@ -63,7 +63,7 @@ def write_witness_svg(
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
-        '<text x="450" y="32" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold">Worst-case witness: {strategy_label}</text>',
+        f'<text x="450" y="32" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold">Worst-case witness: {strategy_label}</text>',
         f'<polygon points="{triangle_string}" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3"/>',
     ]
 
