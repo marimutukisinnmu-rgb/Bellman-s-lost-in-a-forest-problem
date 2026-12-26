@@ -84,3 +84,22 @@ def test_four_segment_tensor_evaluator_matches_scalar_cpu_evaluator():
         else 100.0 * 2.590829982843336 + scalar.total_length
     )
     assert tensor_objective == pytest.approx(expected, abs=3e-6)
+
+
+def test_four_segment_embedded_seed_has_same_scalar_value_as_three_segments():
+    triangle = scalene_triangle()
+    three_path = three_segment_path(DEFAULT_BEST_THREE_SEGMENT_PARAMETERS)
+    four_path = polyline_from_parameters(_seed_for_segment_count(4))
+
+    three_result = evaluate_polyline_worst_case(
+        three_path, triangle, bisection_iterations=26
+    )
+    four_result = evaluate_polyline_worst_case(
+        four_path, triangle, bisection_iterations=26
+    )
+
+    assert three_result.guaranteed
+    assert four_result.guaranteed
+    assert four_result.worst_case_distance == pytest.approx(
+        three_result.worst_case_distance, abs=3e-7
+    )
