@@ -107,3 +107,39 @@ worst-case distance near 2.000886, compared with a longest side of about
 three-segment family, not a proof that it is optimal.
 
 For method details, see docs/polyline_minimax_method.md.
+
+
+### Optional batched CUDA evaluation
+
+The differential-evolution population remains in SciPy/NumPy host memory.
+When CUDA is selected, the objective evaluates a batch of candidates with
+PyTorch tensors on the GPU. Only up to the configured batch size is copied to
+VRAM at once; pinned host-memory staging is used when available. The numeric
+evaluation uses float64 to stay close to the existing scalar evaluator.
+
+A CUDA-enabled PyTorch installation is optional. The default device is
+`auto`: it selects CUDA when PyTorch reports an available CUDA device and
+otherwise falls back to the original CPU evaluator.
+
+Run explicitly on CUDA:
+
+    python -m experiments.triangle.optimize_path --device cuda --batch-size 32 --maxiter 35 --population 35
+
+Useful controls:
+
+- `--device auto`: select CUDA when available, otherwise CPU.
+- `--device cpu`: force the original scalar CPU evaluator.
+- `--device cuda`: require CUDA; fail rather than silently falling back.
+- `--batch-size 32`: transfer and evaluate at most 32 candidates per GPU batch. Lower it if VRAM is constrained; raise it only after benchmarking.
+
+SciPy keeps the population and optimizer state in system RAM; the GPU stores
+only the current evaluation batch and its temporary tensors. This does not
+reserve or deliberately fill all system RAM. CUDA mode uses vectorized,
+generation-wide (deferred) population updates, so its search trajectory can
+differ from the CPU mode even with the same random seed.
+
+GPU acceleration is not guaranteed to be faster on every card. This evaluator
+uses float64, and the GTX 960 has limited double-precision throughput. Compare
+wall-clock time and final candidate quality against `--device cpu` before
+choosing a default for long runs. The scalar CPU evaluator remains available
+as the independent final re-check for the reported best candidate.
