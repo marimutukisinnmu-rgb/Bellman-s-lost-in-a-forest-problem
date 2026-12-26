@@ -44,12 +44,12 @@ def equilateral_triangle(side: float = 1.0) -> np.ndarray:
     )
 
 
-def scalene_triangle(apex_x: float = 0.35, apex_y: float = 0.8) -> np.ndarray:
-    """Return a scalene triangle with A=(0,0), B=(1,0), C=(apex_x,apex_y).
+def scalene_triangle(apex_x: float = 0.32, apex_y: float = 2.5) -> np.ndarray:
+    """Return the canonical sharp-apex scalene research triangle.
 
-    The base AB is normalized to length 1. The apex must be above the base,
-    and the three side lengths must be pairwise distinct. Pass other apex
-    coordinates to investigate other scalene triangle shapes.
+    A=(0, 0), B=(1, 0), C=(apex_x, apex_y).
+    The default apex angle is about 22.51 degrees. All three side lengths
+    differ. The base AB is normalized to length 1.
     """
     try:
         apex_x = float(apex_x)
