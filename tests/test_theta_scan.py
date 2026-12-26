@@ -1,9 +1,15 @@
-"""Tests for the theta-scan experiment helpers."""
+"""Tests for the vectorized theta-scan experiment helpers."""
 import math
 
+import numpy as np
 import pytest
 
-from experiments.triangle.theta_scan import sample_interior_grid, scan_theta
+from experiments.triangle.theta_scan import (
+    _straight_ray_exit_distances,
+    sample_interior_grid,
+    scan_theta,
+)
+from src.escape import first_exit_distance
 from src.geometry import equilateral_triangle, point_in_triangle
 
 
@@ -41,3 +47,35 @@ def test_invalid_scan_parameters_are_rejected():
         sample_interior_grid(2)
     with pytest.raises(ValueError):
         scan_theta(resolution=5, theta_steps=0)
+
+
+def test_vectorized_ray_distances_match_scalar_simulator():
+    triangle = equilateral_triangle()
+    starts = sample_interior_grid(6, triangle)[:5]
+    angles = np.array([0.0, 0.3, math.pi / 2.0, math.pi, 4.2])
+    vectorized = _straight_ray_exit_distances(starts, angles, triangle)
+
+    assert vectorized.shape == (len(starts), len(angles))
+    for start_index, start in enumerate(starts):
+        for angle_index, angle in enumerate(angles):
+            scalar = first_exit_distance(
+                [(0.0, 0.0), (2.0, 0.0)],
+                start,
+                float(angle),
+                triangle,
+            )
+            assert scalar is not None
+            assert vectorized[start_index, angle_index] == pytest.approx(
+                scalar, abs=1e-10
+            )
+
+
+def test_vectorized_distances_are_periodic_in_heading():
+    triangle = equilateral_triangle()
+    starts = sample_interior_grid(5, triangle)
+    angles = np.array([0.0, 0.5, 1.7])
+    baseline = _straight_ray_exit_distances(starts, angles, triangle)
+    rotated = _straight_ray_exit_distances(
+        starts, angles + 2.0 * math.pi, triangle
+    )
+    np.testing.assert_allclose(rotated, baseline, atol=1e-12, rtol=1e-12)
