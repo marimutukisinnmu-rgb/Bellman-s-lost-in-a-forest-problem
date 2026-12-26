@@ -35,6 +35,6 @@ def test_invalid_start_outside_triangle_is_rejected():
 
 def test_path_can_exit_at_a_vertex():
     # The ray from the centroid toward the top vertex reaches it at this distance.
-    path = [(0.0, 0.0), (0.0, 2.0)]
+    path = [(0.0, 0.0), (2.0, 0.0)]
     distance = first_exit_distance(path, (0.5, math.sqrt(3.0) / 6.0), math.pi / 2.0, TRIANGLE)
     assert distance == pytest.approx(math.sqrt(3.0) / 3.0)
