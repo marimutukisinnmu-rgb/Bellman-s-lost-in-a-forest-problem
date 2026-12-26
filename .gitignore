@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Generated experiment outputs (keep README files)
+experiments/triangle/results/*.csv
+experiments/triangle/results/*.svg
+experiments/triangle/results/*.json
